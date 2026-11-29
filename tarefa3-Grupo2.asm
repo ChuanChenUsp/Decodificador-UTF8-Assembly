@@ -18,45 +18,49 @@ section .bss
 ; Todos os parâmetros devem ser passados pela pilha
 section .text
 _start:
-    ;==============
-    ; MAIN
-    ;==============
-    ; TODO(Miguel) : abir e ler arquivo
+    ; ============== MAIN ==============
+    ; TODO (Miguel):
+    ; 1. Ler nomes dos arquivos
+    ; 2. Abrir entrada e saída
+    ; 3. Preencher descr_entrada e descr_saida
 
 
-    .while: ;do{ criar_code_point() } while(rax > 0)
-    call criar_code_point
-    
-    cmp rax, 0
-    jl .fim_arquivo
-    ; aqui rax >= 0, ou seja, criamos um code point
-    
+    .while: ;do{ criar_code_point() } while(rax >= 0)
+        call criar_code_point
+        
+        cmp rax, 0
+        jl .fim_while
+        ; aqui rax >= 0, ou seja, criamos um code point
+        
 
-    push rax ; int valor
-    lea rax, [buffer_hex] ; endereço de buffer_hex
-    push rax ; char* buffer
-    call gera_string_hexadecimal ; gera_string_hexadecimal(int valor, char* buffer)
+        push rax ; int valor
+        lea rax, [buffer_hex] ; endereço de buffer_hex
+        push rax ; char* buffer
+        
+        ; TODO (Arthur):
+        ; 1. call gera_string_hexadecimal ; gera_string_hexadecimal(int valor, char* buffer)
+        ; 2. Chamar grava_string_arquivo usando descr_saida e buffer_hex
 
-    ; TODO(Arthur) : escrever e fechar arquivo
 
+        jmp .while
+    .fim_while:
+    ; TODO (Miguel):
+    ; Fechar os dois arquivos
 
-    jmp .while
-    .fim_arquivo:
 
     mov rax, 60
     mov rdi, 0
     syscall
 
-    ;==============
-    ; FUNÇÕES 
-    ;==============
-    ; le_string: ; TODO
+    ; ============== FUNÇÕES ==============
+    ; :
+    ; le_string: ; TODO (Miguel)
 
-    ; escreve_string: ; TODO
+    ; escreve_string: ; TODO (Arthur)
 
-    ; abre_arquivo: ; TODO
+    ; abre_arquivo: ; TODO (Miguel)
 
-    ; fecha_arquivo: ; TODO
+    ; fecha_arquivo: ; TODO (Miguel)
 
     le_byte_arquivo:
         ; le_byte_arquivo(int descritor_arquivo, char* byte_arq);
@@ -77,7 +81,7 @@ _start:
         ; return: o code point do caractere, se leitura for sucesso 
         ;       : -1, cc 
         push [descr_entrada] ; int descritor_arquivo
-        lea rax [byte_arq] ; endereço de byte_arq
+        lea rax, [byte_arq] ; endereço de byte_arq
         push rax; char* byte_arq
         call le_byte_arquivo ; le_byte_arquivo(int descritor_arquivo, char* byte_arq)
         cmp rax, 1
@@ -124,12 +128,15 @@ _start:
 
         .le_default:
             ; ler um byte de tipo 10xxxxxx n vezes. n deve está no rcx. Cada leitura shifta code_point 6 bits para esquerda e guarda ultimos 6 bits no final do code_point. 
-            push rcx
+            push rcx ; guarda rcx, pois pode ser alterado durante sys_read 
             
             push qword [descr_entrada] ; int descritor_arquivo
             lea rax, [byte_arq] ; endereço de byte_arq
             push rax; char* byte_arq
             call le_byte_arquivo ; le_byte_arquivo(int descritor_arquivo, char* byte_arq)
+
+            pop rcx ; posso restaurar rcx agora.
+
             cmp rax, 1
             jne .erro_ou_eof ; erro de leitura
 
@@ -138,7 +145,6 @@ _start:
             movzx rax, byte [byte_arq]
             add [code_point], rax
             
-            pop rcx
             loop .le_default
 
         .fim:
@@ -149,7 +155,7 @@ _start:
         mov rax, -1
         ret
 
-    ; gera_string_arquivo: ; TODO
+    ; gera_string_arquivo: ; TODO (Arthur)
 
-    ; gera_string_hexadecimal: ; TODO
+    ; gera_string_hexadecimal: ; TODO (Arthur)
 
