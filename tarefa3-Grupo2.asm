@@ -4,7 +4,7 @@ global _start
 section .data
     msg_entrada db "Digite o nome do arquivo de entrada: ", 0
     msg_saida   db "Digite o nome do arquivo de saída: ", 0
-
+    hex_digits  db "0123456789ABCDEF"
 section .bss
     nome_entrada resb 256
     nome_saida   resb 256
@@ -37,9 +37,8 @@ _start:
         lea rax, [buffer_hex] ; endereço de buffer_hex
         push rax ; char* buffer
         
-        ; TODO (Arthur):
-        ; 1. call gera_string_hexadecimal ; gera_string_hexadecimal(int valor, char* buffer)
-        ; 2. Chamar grava_string_arquivo usando descr_saida e buffer_hex
+        call gera_string_hexadecimal
+        add rsp, 16
 
 
         jmp .while
@@ -157,5 +156,80 @@ _start:
 
     ; gera_string_arquivo: ; TODO (Arthur)
 
-    ; gera_string_hexadecimal: ; TODO (Arthur)
+    
+gera_string_hexadecimal:
+    ; [rsp]      = endereço de retorno
+    ; [rsp + 8]  = buffer
+    ; [rsp + 16] = valor
+
+    mov r8, [rsp + 16]      ; valor
+    mov r9, [rsp + 8]       ; endereço do buffer
+
+    ; Escreve o prefixo 0x
+    mov byte [r9], '0'      ; Escreve o caractere 0 na primeira posição do buffer.
+    mov byte [r9 + 1], 'x'  ; Escreve o caractere x na posição seguinte
+
+    ; Começaremos a armazenar os dígitos na posição 2
+    mov r10, 2 ; r10 sera utilizado com índice do buffer
+
+    ; Caso especial: valor igual a zero
+    cmp r8, 0
+    jne .converte
+
+    mov byte [r9 + r10], '0'
+    inc r10
+    jmp .inverte
+
+.converte:
+    mov r11, 16              ; divisor
+
+.loop:
+    mov rax, r8              
+    xor rdx, rdx             ; Zera RDX
+    div r11                  ; RAX = quociente, RDX = resto
+
+    mov r8, rax              ; guarda o quociente
+
+    ; Converte o resto em caractere hexadecimal
+    lea rdi, [rel hex_digits]
+    mov al, [rdi + rdx]
+
+    ; Armazena o dígito
+    mov [r9 + r10], al
+    inc r10
+
+    ; Se o quociente for zero, terminou
+    cmp r8, 0
+    jne .loop
+
+.inverte:
+    ; Inverte os dígitos hexadecimal
+    mov r8, 2                ; início dos dígitos
+    mov r11, r10
+    dec r11                  ; último dígito
+
+.loop_inverte:
+    cmp r8, r11
+    jge .finaliza
+
+    mov al, [r9 + r8]
+    mov dl, [r9 + r11]
+
+    mov [r9 + r8], dl
+    mov [r9 + r11], al
+
+    inc r8
+    dec r11
+    jmp .loop_inverte
+
+.finaliza:
+    ; Acrescenta LF
+    mov byte [r9 + r10], 10
+    inc r10
+
+    ; Acrescenta NUL
+    mov byte [r9 + r10], 0
+
+    ret
+
 
