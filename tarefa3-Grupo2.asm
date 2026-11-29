@@ -1,6 +1,4 @@
 
-; Esqueleto NASM x86-64 Linux
-
 global _start
 
 section .data
@@ -12,41 +10,123 @@ section .bss
     nome_saida   resb 256
     byte_arq     resb 1
     buffer_hex   resb 16
+    buffer_utf   resb 4
     descr_entrada resq 1
     descr_saida   resq 1
     code_point    resq 1
 
+; Todos os parâmetros devem ser passados pela pilha
 section .text
-; Parâmetro	Registrador
-; 1º	    rdi
-; 2º	    rsi
 _start:
-    mov rdi, nome_entrada
-    mov rsi, 256
-    call .le_string
-    
-    mov rax, 1 ;write
-    mov rdi, 1 ;1 = stdout
-    mov rsi, nome_entrada;endereço de string que vou imprimir
-    mov rdx, 1 ;comprimento de string imprimido
+    ;==============
+    ; MAIN
+    ;==============
+
+    mov rax, 60
+    mov rdi, 0
     syscall
-    
-    ; TODO: solicitar e ler nome do arquivo de entrada
-    ; TODO: solicitar e ler nome do arquivo de saída
-    ; TODO: abrir arquivos usando abre_arquivo
-    
-    ; TODO: loop de leitura byte a byte
-    .le_string: ; le_string(char* buffer, int tam_max)
-        mov rdx, rsi,
-        mov rsi, rdi
-        mov rax, 0
-        mov rdi, 0
+
+    ;==============
+    ; FUNÇÕES 
+    ;==============
+    ; le_string: ; TODO
+
+    ; escreve_string: ; TODO
+
+    ; abre_arquivo: ; TODO
+
+    ; fecha_arquivo: ; TODO
+
+    le_byte_arquivo:
+        ; le_byte_arquivo(int descritor_arquivo, char* byte_arq);
+        ; Lê um byte do arquivo com sys_read. Devolve em RAX a quantidade de bytes lidos; retorno 0 indica fim do arquivo.
+        pop r10 ;o topo da pilha guarda endereço de retorno
+
+        pop rsi ;byte_arq
+        pop rdi ;descriteor_arquivo
+        mov rax, 0 ;read
+        mov rdx, 1 ; ler um byte
         syscall
+
+        push r10;
+        ret ; RAX = quantidade de bytes lidos
+
+    criar_code_point:
+        ; Lê automaticamente os próximos bytes sequenciais que forma um único caractere
+        ; return: o code point do caractere, se leitura for sucesso 
+        ;       : -1, cc 
+        push [descr_entrada]
+        push byte_arq
+        call le_byte_arquivo
+        cmp rax, 1
+        jne .erro_ou_eof ; erro de leitura
+        movzx rax, [byte_arq]
+        ; agora rax contém primeiro byte de arquivo
+
+        .if1: ; desnecessário, apenas para organização.
+            cmp rax, 11110000b
+            jb .if2 ;sem considerar sinal
+            ; caso 4 bytes (rax = 11110xxx)
+            ; precisamos ler mais 3 bytes do arquivo
+            and rax, 00000111b
+            mov [code_point], rax
+            mov rcx, 3
+            jmp .le_default
+
+        .if2:
+            cmp rax, 11100000b
+            jb .if3
+            ; caso 3 bytes (rax = 1110xxxx)
+            ;  ler mais 2 bytes do arquivo
+            and rax, 00001111b
+            mov [code_point], rax
+            mov rcx, 2
+            jmp .le_default
+        
+        .if3:
+            cmp rax, 11000000b
+            jb .if4
+            ; caso 2 bytes (rax = 110xxxxx)
+            ; precisamos ler mais 1 bytes do arquivo
+            and rax, 00011111b
+            mov [code_point], rax
+            mov rcx, 1
+            jmp .le_default
+
+
+        .if4:
+            ; caso 1 byte (al = 0xxxxxxx)
+            ; al contém o único byte que precisamos. Precisamos ler mas 0 bytes.
+            mov [code_point], rax
+            jmp .fim
+
+        .le_default:
+            ; ler um byte de tipo 10xxxxxx n vezes. n deve está no rcx. Cada leitura shifta code_point 6 bits para esquerda e guarda ultimos 6 bits no final do code_point. 
+            mov r12, rcx
+            
+            push [descr_entrada]
+            push byte_arq
+            call le_byte_arquivo
+            cmp rax, 1
+            jne .erro_ou_eof ; erro de leitura
+
+            and [byte_arq], 00111111b
+            shl qword [code_point], 6
+            movzx rbx, [byte_arq]
+            add [code_point], rbx
+            
+            mov rcx, r12
+            loop .le_default
+
+        .fim:
+        mov rax, [code_point]
         ret
-    
-    ; TODO: determinar se a sequência UTF-8 possui 1, 2, 3 ou 4 bytes
-    ; TODO: combinar bits para reconstruir o code point
-    ; TODO: chamar gera_string_hexadecimal e grava_string_arquivo
-    ; TODO: fechar os arquivos e encerrar com sys_exit
-    ;jmp fim_programa
+
+        .erro_ou_eof:
+        mov rax, -1
+        ret
+
+    ; gera_string_arquivo: ; TODO
+
+    ; gera_string_hexadecimal: ; TODO
 
