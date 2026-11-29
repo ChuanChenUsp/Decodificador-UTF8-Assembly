@@ -19,11 +19,23 @@ section .bss
 section .text
 _start:
     ; ============== MAIN ==============
+
+    ; Exibe mensagem solicitando arquivo de entrada
+    lea rax, [msg_entrada]
+    push rax
+    call escreve_string
+
     ; TODO (Miguel):
     ; 1. Ler nomes dos arquivos
     ; 2. Abrir entrada e saída
-    ; 3. Preencher descr_entrada e descr_saida
 
+    ; Exibe mensagem solicitando arquivo de saída
+    lea rax, [msg_saida]
+    push rax
+    call escreve_string
+
+    ; TODO (Miguel):
+    ; 3. Preencher descr_entrada e descr_saida
 
     .while: ;do{ criar_code_point() } while(rax >= 0)
         call criar_code_point
@@ -55,7 +67,39 @@ _start:
     ; :
     ; le_string: ; TODO (Miguel)
 
-    ; escreve_string: ; TODO (Arthur)
+    escreve_string:
+
+        ; Recupera o endereço de retorno
+        pop r10
+
+        ; Recupera o argumento
+        pop rsi
+
+        ; Guarda o endereço inicial do buffer
+        mov r9, rsi
+
+        ; Inicializa o contador
+        xor rdx, rdx
+
+        ; Descobre o tamaho da string
+        .conta: 
+        cmp byte [rsi], 0
+        je .escreve
+
+        inc rsi
+        inc rdx
+        jmp .conta
+
+        .escreve:
+        ; syscall write
+        mov rax, 1
+        mov rdi, 1
+        mov rsi, r9
+        syscall
+
+    ; Restaura o endereço de retorno
+        push r10
+        ret
 
     ; abre_arquivo: ; TODO (Miguel)
 
