@@ -21,6 +21,27 @@ _start:
     ;==============
     ; MAIN
     ;==============
+    ; TODO(Miguel) : abir e ler arquivo
+
+
+    .while: ;do{ criar_code_point() } while(rax > 0)
+    call criar_code_point
+    
+    cmp rax, 0
+    jl .fim_arquivo
+    ; aqui rax >= 0, ou seja, criamos um code point
+    
+
+    push rax ; int valor
+    lea rax, [buffer_hex] ; endereço de buffer_hex
+    push rax ; char* buffer
+    call gera_string_hexadecimal ; gera_string_hexadecimal(int valor, char* buffer)
+
+    ; TODO(Arthur) : escrever e fechar arquivo
+
+
+    jmp .while
+    .fim_arquivo:
 
     mov rax, 60
     mov rdi, 0
@@ -40,27 +61,28 @@ _start:
     le_byte_arquivo:
         ; le_byte_arquivo(int descritor_arquivo, char* byte_arq);
         ; Lê um byte do arquivo com sys_read. Devolve em RAX a quantidade de bytes lidos; retorno 0 indica fim do arquivo.
-        pop r10 ;o topo da pilha guarda endereço de retorno
+        pop r10 ; o topo da pilha guarda endereço de retorno
 
-        pop rsi ;byte_arq
-        pop rdi ;descriteor_arquivo
-        mov rax, 0 ;read
+        pop rsi ; byte_arq
+        pop rdi ; descriteor_arquivo
+        mov rax, 0 ; read
         mov rdx, 1 ; ler um byte
         syscall
 
-        push r10;
+        push r10 ; restaurar endereço de retorno
         ret ; RAX = quantidade de bytes lidos
 
     criar_code_point:
         ; Lê automaticamente os próximos bytes sequenciais que forma um único caractere
         ; return: o code point do caractere, se leitura for sucesso 
         ;       : -1, cc 
-        push [descr_entrada]
-        push byte_arq
-        call le_byte_arquivo
+        push [descr_entrada] ; int descritor_arquivo
+        lea rax [byte_arq] ; endereço de byte_arq
+        push rax; char* byte_arq
+        call le_byte_arquivo ; le_byte_arquivo(int descritor_arquivo, char* byte_arq)
         cmp rax, 1
         jne .erro_ou_eof ; erro de leitura
-        movzx rax, [byte_arq]
+        movzx rax, byte [byte_arq]
         ; agora rax contém primeiro byte de arquivo
 
         .if1: ; desnecessário, apenas para organização.
@@ -102,20 +124,21 @@ _start:
 
         .le_default:
             ; ler um byte de tipo 10xxxxxx n vezes. n deve está no rcx. Cada leitura shifta code_point 6 bits para esquerda e guarda ultimos 6 bits no final do code_point. 
-            mov r12, rcx
+            push rcx
             
-            push [descr_entrada]
-            push byte_arq
-            call le_byte_arquivo
+            push qword [descr_entrada] ; int descritor_arquivo
+            lea rax, [byte_arq] ; endereço de byte_arq
+            push rax; char* byte_arq
+            call le_byte_arquivo ; le_byte_arquivo(int descritor_arquivo, char* byte_arq)
             cmp rax, 1
             jne .erro_ou_eof ; erro de leitura
 
-            and [byte_arq], 00111111b
+            and byte [byte_arq], 00111111b
             shl qword [code_point], 6
-            movzx rbx, [byte_arq]
-            add [code_point], rbx
+            movzx rax, byte [byte_arq]
+            add [code_point], rax
             
-            mov rcx, r12
+            pop rcx
             loop .le_default
 
         .fim:
