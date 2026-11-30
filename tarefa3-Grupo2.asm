@@ -137,7 +137,6 @@ _start:
         push r10
         ret
 
-    ; abre_arquivo: ; TODO (Miguel)
 
     abre_arquivo:
         pop r10                     ; Guarda endereço de retorno
@@ -154,7 +153,17 @@ _start:
 
 
 
-    ; fecha_arquivo: ; TODO (Miguel)
+
+
+    fecha_arquivo:
+    pop r10         ;  Tira o endereço de retorno do topo da pilha
+    pop rdi         ;  Coloca o  único parâmetro em RDI
+
+    mov rax, 3      ;  Diz ao Linux qual operação queremos sys_close 
+    syscall         ;  Chama o Linux para fechar o arquivo
+
+    push r10        ;  Devolve o endereço de retorno para o topo da pilha
+    ret             ;  Sai da função e volta para onde foi chamada
 
     le_byte_arquivo:
         ; le_byte_arquivo(int descritor_arquivo, char* byte_arq);
