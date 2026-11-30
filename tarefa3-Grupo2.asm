@@ -52,8 +52,16 @@ _start:
         
         call gera_string_hexadecimal
 
+        ; Grava a string hexadecimal no arquivo de saída
+        push qword [descr_saida]
+        lea rax, [buffer_hex]
+        push rax
+
+        call grava_string_arquivo
+
         jmp .while
     .fim_while:
+    
     ; TODO (Miguel):
     ; Fechar os dois arquivos
 
@@ -197,30 +205,55 @@ _start:
         mov rax, -1
         ret
 
-    ; gera_string_arquivo: ; TODO (Arthur)
+    grava_string_arquivo:
+    
+        pop r10
+        pop rsi
+        pop rdi
+
+        mov r9, rdi
+        mov r8, rsi
+        xor rdx, rdx
+
+    .conta:
+        cmp byte [rsi], 0
+        je .grava
+
+        inc rsi
+        inc rdx
+        jmp .conta
+
+    .grava:
+        mov rax, 1
+        mov rdi, r9
+        mov rsi, r8
+        syscall
+
+        push r10
+        ret 
 
     
-gera_string_hexadecimal:
-    ; gera_string_hexadecimal(int valor, char* buffer) Converte o valor para hexadecimal maiúsculo comprefixo 0x, acrescenta LF e termina a string com NUL.
-    pop rsi ; endereço de retorno guardado no rsi
+    gera_string_hexadecimal:
+        ; gera_string_hexadecimal(int valor, char* buffer) Converte o valor para hexadecimal maiúsculo comprefixo 0x, acrescenta LF e termina a string com NUL.
+        pop rsi ; endereço de retorno guardado no rsi
 
-    pop r9 ; endereço do buffer
-    pop r8 ; valor
+        pop r9 ; endereço do buffer
+        pop r8 ; valor
 
-    ; Escreve o prefixo 0x
-    mov byte [r9], '0'      ; Escreve o caractere 0 na primeira posição do buffer.
-    mov byte [r9 + 1], 'x'  ; Escreve o caractere x na posição seguinte
+        ; Escreve o prefixo 0x
+        mov byte [r9], '0'      ; Escreve o caractere 0 na primeira posição do buffer.
+        mov byte [r9 + 1], 'x'  ; Escreve o caractere x na posição seguinte
 
-    ; Começaremos a armazenar os dígitos na posição 2
-    mov r10, 2 ; r10 sera utilizado com índice do buffer
+        ; Começaremos a armazenar os dígitos na posição 2
+        mov r10, 2 ; r10 sera utilizado com índice do buffer
 
-    ; Caso especial: valor igual a zero
-    cmp r8, 0
-    jne .converte
+        ; Caso especial: valor igual a zero
+        cmp r8, 0
+        jne .converte
 
-    mov byte [r9 + r10], '0'
-    inc r10
-    jmp .inverte
+        mov byte [r9 + r10], '0'
+        inc r10
+        jmp .inverte
 
     .converte:
         mov r11, 16              ; divisor
