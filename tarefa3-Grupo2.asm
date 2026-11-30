@@ -74,13 +74,13 @@ _start:
     ; :
 
     le_string:
-        pop r10                     
-        pop rdx                     
-        pop rsi                     
+        pop r10                     ; Guarda endereço de retorno
+        pop rdx                     ; 2º parâmetro: tam_max
+        pop rsi                     ; 1º parâmetro: char* buffer
 
-        dec rdx                     
-        mov rax, 0                  
-        mov rdi, 0                  
+        dec rdx                     ; Reserva 1 byte para o NUL (0)
+        mov rax, 0                  ; sys_read
+        mov rdi, 0                  ; stdin (teclado)
         syscall
 
         cmp rax, 0
@@ -96,8 +96,8 @@ _start:
         mov byte [rsi + rax], 0
 
     .fim:
-        push r10                    
-        ret                         
+        push r10                    ; Restaura endereço de retorno
+        ret                         ; Retorna em RAX a qtd de caracteres lidos
 
 
 
