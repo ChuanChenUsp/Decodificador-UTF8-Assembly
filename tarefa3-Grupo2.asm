@@ -16,6 +16,7 @@ section .bss
     code_point    resq 1
 
 ; Todos os parâmetros devem ser passados pela pilha
+; Registrador caller saved (sujeito às alterações durante chamada de função): r8, r9, r10, r11, rax, rcx, rdx, rdi, rsi.
 section .text
 _start:
     ; ============== MAIN ==============
@@ -38,8 +39,6 @@ _start:
         push rax ; char* buffer
         
         call gera_string_hexadecimal
-        add rsp, 16
-
 
         jmp .while
     .fim_while:
@@ -79,12 +78,12 @@ _start:
         ; Lê automaticamente os próximos bytes sequenciais que forma um único caractere
         ; return: o code point do caractere, se leitura for sucesso 
         ;       : -1, cc 
-        push [descr_entrada] ; int descritor_arquivo
+        push qword [descr_entrada] ; int descritor_arquivo
         lea rax, [byte_arq] ; endereço de byte_arq
         push rax; char* byte_arq
         call le_byte_arquivo ; le_byte_arquivo(int descritor_arquivo, char* byte_arq)
         cmp rax, 1
-        jne .erro_ou_eof ; erro de leitura
+        jne .eof ; erro de leitura
         movzx rax, byte [byte_arq]
         ; agora rax contém primeiro byte de arquivo
 
@@ -136,8 +135,8 @@ _start:
 
             pop rcx ; posso restaurar rcx agora.
 
-            cmp rax, 1
-            jne .erro_ou_eof ; erro de leitura
+            cmp rax, 1 ; se sys_read não le um byte, é pq acabou arquivo.
+            jne .eof ; eof
 
             and byte [byte_arq], 00111111b
             shl qword [code_point], 6
@@ -150,7 +149,7 @@ _start:
         mov rax, [code_point]
         ret
 
-        .erro_ou_eof:
+        .eof:
         mov rax, -1
         ret
 
@@ -158,12 +157,11 @@ _start:
 
     
 gera_string_hexadecimal:
-    ; [rsp]      = endereço de retorno
-    ; [rsp + 8]  = buffer
-    ; [rsp + 16] = valor
+    ; gera_string_hexadecimal(int valor, char* buffer) Converte o valor para hexadecimal maiúsculo comprefixo 0x, acrescenta LF e termina a string com NUL.
+    pop rsi ; endereço de retorno guardado no rsi
 
-    mov r8, [rsp + 16]      ; valor
-    mov r9, [rsp + 8]       ; endereço do buffer
+    pop r9 ; endereço do buffer
+    pop r8 ; valor
 
     ; Escreve o prefixo 0x
     mov byte [r9], '0'      ; Escreve o caractere 0 na primeira posição do buffer.
@@ -180,56 +178,63 @@ gera_string_hexadecimal:
     inc r10
     jmp .inverte
 
-.converte:
-    mov r11, 16              ; divisor
+    .converte:
+        mov r11, 16              ; divisor
 
-.loop:
-    mov rax, r8              
-    xor rdx, rdx             ; Zera RDX
-    div r11                  ; RAX = quociente, RDX = resto
+    .loop:
+        mov rax, r8              
+        xor rdx, rdx             ; Zera RDX
+        div r11                  ; RAX = quociente, RDX = resto
 
-    mov r8, rax              ; guarda o quociente
+        mov r8, rax              ; guarda o quociente
 
-    ; Converte o resto em caractere hexadecimal
-    lea rdi, [rel hex_digits]
-    mov al, [rdi + rdx]
+        ; Converte o resto em caractere hexadecimal
+        mov rdi, hex_digits
+        mov al, [rdi + rdx]
 
-    ; Armazena o dígito
-    mov [r9 + r10], al
-    inc r10
+        ; Armazena o dígito
+        mov [r9 + r10], al
+        inc r10
 
-    ; Se o quociente for zero, terminou
-    cmp r8, 0
-    jne .loop
+        ; Se o quociente for zero, terminou
+        cmp r8, 0
+        jne .loop
 
-.inverte:
-    ; Inverte os dígitos hexadecimal
-    mov r8, 2                ; início dos dígitos
-    mov r11, r10
-    dec r11                  ; último dígito
+    .inverte:
+        ; Inverte os dígitos hexadecimal
+        mov r8, 2                ; início dos dígitos
+        mov r11, r10
+        dec r11                  ; último dígito
 
-.loop_inverte:
-    cmp r8, r11
-    jge .finaliza
+    .loop_inverte:
+        ; [r9+0] = 0
+        ; [r9+1] = x
+        ; [r9+r8] = -|
+        ;  ...       } dígitos invertidos
+        ; [r9+11]   _|
+    
+        cmp r8, r11
+        jge .finaliza
+        ; swap dígito do [r9+r8] e [r9+r11]
+        mov al, [r9 + r8]
+        mov dl, [r9 + r11]
 
-    mov al, [r9 + r8]
-    mov dl, [r9 + r11]
+        mov [r9 + r8], dl
+        mov [r9 + r11], al
 
-    mov [r9 + r8], dl
-    mov [r9 + r11], al
+        inc r8
+        dec r11
+        jmp .loop_inverte
 
-    inc r8
-    dec r11
-    jmp .loop_inverte
+    .finaliza:
+        ; Acrescenta LF
+        mov byte [r9 + r10], 10
+        inc r10
 
-.finaliza:
-    ; Acrescenta LF
-    mov byte [r9 + r10], 10
-    inc r10
+        ; Acrescenta NUL
+        mov byte [r9 + r10], 0
 
-    ; Acrescenta NUL
-    mov byte [r9 + r10], 0
-
-    ret
+        push rsi
+        ret
 
 
