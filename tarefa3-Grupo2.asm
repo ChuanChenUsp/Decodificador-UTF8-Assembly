@@ -34,7 +34,7 @@ _start:
     push 256                    ; Parâmetro: tamanho máximo
     call le_string              
 
-    ; 2. Abrir entrada e saída
+    ; Abrir entrada e saída
 
     lea rax, [nome_entrada]     ; Endereço onde o nome foi salvo
     push rax                    ; Parâmetro: nome do arquivo
@@ -48,14 +48,14 @@ _start:
     push rax
     call escreve_string
 
-    ; 3. Ler o nome do arquivo de saída digitado pelo usuário
+    ; Ler o nome do arquivo de saída digitado pelo usuário
 
     lea rax, [nome_saida]       ; Endereço de 'nome_saida'
     push rax                    ; 1º parâmetro: endereço do buffer
     push 256                    ; 2º parâmetro: tamanho máximo 
     call le_string              
 
-    ; 4. Criar ou sobrescrever o arquivo de saída para escrita (modo 577)
+    ; Criar ou sobrescrever o arquivo de saída para escrita (modo 577)
     
     lea rax, [nome_saida]       ; Endereço onde o nome foi salvo
     push rax                    ; 1º parâmetro: nome do arquivo
@@ -87,7 +87,12 @@ _start:
         jmp .while
     .fim_while:
     
-    ; Fechar os dois arquivos
+    ; Fechar os dois arquivos antes de encerrar o programa
+
+    push qword [descr_entrada]  ; Passa o ID do arquivo de entrada
+    call fecha_arquivo          
+    push qword [descr_saida]    ; Passa o ID do arquivo de saída
+    call fecha_arquivo          
 
 
     mov rax, 60
