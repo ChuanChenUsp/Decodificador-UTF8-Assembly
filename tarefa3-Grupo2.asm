@@ -139,6 +139,21 @@ _start:
 
     ; abre_arquivo: ; TODO (Miguel)
 
+    abre_arquivo:
+        pop r10                     
+        pop rsi                     
+        pop rdi                     
+
+        mov rax, 2                  
+        mov rdx, 438                
+        syscall                     
+
+        push r10                    
+        ret
+
+
+
+
     ; fecha_arquivo: ; TODO (Miguel)
 
     le_byte_arquivo:
