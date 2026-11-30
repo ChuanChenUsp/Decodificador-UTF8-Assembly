@@ -26,17 +26,42 @@ _start:
     push rax
     call escreve_string
 
-    ; TODO (Miguel):
+
     ; 1. Ler nomes dos arquivos
+
+    lea rax, [nome_entrada]     ; Pega o endereço de 'nome_entrada'
+    push rax                    ; Parâmetro endereço do buffer
+    push 256                    ; Parâmetro: tamanho máximo
+    call le_string              
+
     ; 2. Abrir entrada e saída
+
+    lea rax, [nome_entrada]     ; Endereço onde o nome foi salvo
+    push rax                    ; Parâmetro: nome do arquivo
+    push 0                      ; Parâmetro: 0 = modo leitura (O_RDONLY)
+    call abre_arquivo           
+    mov [descr_entrada], rax    ; Guarda o rax retornado do arquivo aberto na variável 'descr_entrada'
+
 
     ; Exibe mensagem solicitando arquivo de saída
     lea rax, [msg_saida]
     push rax
     call escreve_string
 
-    ; TODO (Miguel):
-    ; 3. Preencher descr_entrada e descr_saida
+    ; 3. Ler o nome do arquivo de saída digitado pelo usuário
+
+    lea rax, [nome_saida]       ; Endereço de 'nome_saida'
+    push rax                    ; 1º parâmetro: endereço do buffer
+    push 256                    ; 2º parâmetro: tamanho máximo 
+    call le_string              
+
+    ; 4. Criar ou sobrescrever o arquivo de saída para escrita (modo 577)
+    
+    lea rax, [nome_saida]       ; Endereço onde o nome foi salvo
+    push rax                    ; 1º parâmetro: nome do arquivo
+    push 577                    ; 2º parâmetro: 577 = O_WRONLY , O_CREAT , O_TRUNC)
+    call abre_arquivo           
+    mov [descr_saida], rax      
 
     .while: ;do{ criar_code_point() } while(rax >= 0)
         call criar_code_point
@@ -62,7 +87,6 @@ _start:
         jmp .while
     .fim_while:
     
-    ; TODO (Miguel):
     ; Fechar os dois arquivos
 
 
