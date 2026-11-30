@@ -140,15 +140,15 @@ _start:
     ; abre_arquivo: ; TODO (Miguel)
 
     abre_arquivo:
-        pop r10                     
-        pop rsi                     
-        pop rdi                     
+        pop r10                     ; Guarda endereço de retorno
+        pop rsi                     ; 2º parâmetro: int modo_abertura (0 ou 577)
+        pop rdi                     ; 1º parâmetro: char* nome_arquivo
 
-        mov rax, 2                  
-        mov rdx, 438                
-        syscall                     
+        mov rax, 2                  ; sys_open
+        mov rdx, 438                ; permissões (0666 octal)
+        syscall                     ; Retorna o descritor do arquivo em RAX
 
-        push r10                    
+        push r10                    ; Restaura endereço de retorno
         ret
 
 
