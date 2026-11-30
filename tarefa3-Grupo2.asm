@@ -26,17 +26,42 @@ _start:
     push rax
     call escreve_string
 
-    ; TODO (Miguel):
+
     ; 1. Ler nomes dos arquivos
-    ; 2. Abrir entrada e saída
+
+    lea rax, [nome_entrada]     ; Pega o endereço de 'nome_entrada'
+    push rax                    ; Parâmetro endereço do buffer
+    push 256                    ; Parâmetro: tamanho máximo
+    call le_string              
+
+    ; Abrir entrada e saída
+
+    lea rax, [nome_entrada]     ; Endereço onde o nome foi salvo
+    push rax                    ; Parâmetro: nome do arquivo
+    push 0                      ; Parâmetro: 0 = modo leitura (O_RDONLY)
+    call abre_arquivo           
+    mov [descr_entrada], rax    ; Guarda o rax retornado do arquivo aberto na variável 'descr_entrada'
+
 
     ; Exibe mensagem solicitando arquivo de saída
     lea rax, [msg_saida]
     push rax
     call escreve_string
 
-    ; TODO (Miguel):
-    ; 3. Preencher descr_entrada e descr_saida
+    ; Ler o nome do arquivo de saída digitado pelo usuário
+
+    lea rax, [nome_saida]       ; Endereço de 'nome_saida'
+    push rax                    ; 1º parâmetro: endereço do buffer
+    push 256                    ; 2º parâmetro: tamanho máximo 
+    call le_string              
+
+    ; Criar ou sobrescrever o arquivo de saída para escrita (modo 577)
+    
+    lea rax, [nome_saida]       ; Endereço onde o nome foi salvo
+    push rax                    ; 1º parâmetro: nome do arquivo
+    push 577                    ; 2º parâmetro: 577 = O_WRONLY , O_CREAT , O_TRUNC)
+    call abre_arquivo           
+    mov [descr_saida], rax      
 
     .while: ;do{ criar_code_point() } while(rax >= 0)
         call criar_code_point
@@ -62,8 +87,12 @@ _start:
         jmp .while
     .fim_while:
     
-    ; TODO (Miguel):
-    ; Fechar os dois arquivos
+    ; Fechar os dois arquivos antes de encerrar o programa
+
+    push qword [descr_entrada]  ; Passa o ID do arquivo de entrada
+    call fecha_arquivo          
+    push qword [descr_saida]    ; Passa o ID do arquivo de saída
+    call fecha_arquivo          
 
 
     mov rax, 60
@@ -72,7 +101,36 @@ _start:
 
     ; ============== FUNÇÕES ==============
     ; :
-    ; le_string: ; TODO (Miguel)
+
+    le_string:
+        pop r10                     ; Guarda endereço de retorno
+        pop rdx                     ; 2º parâmetro: tam_max
+        pop rsi                     ; 1º parâmetro: char* buffer
+
+        dec rdx                     ; Reserva 1 byte para o NUL (0)
+        mov rax, 0                  ; sys_read
+        mov rdi, 0                  ; stdin (teclado)
+        syscall
+
+        cmp rax, 0
+        jle .fim
+
+        ; Remove o ENTER (10) do final e coloca NUL (0)
+        dec rax
+        cmp byte [rsi + rax], 10
+        je .coloca_nul
+        inc rax
+
+    .coloca_nul:
+        mov byte [rsi + rax], 0
+
+    .fim:
+        push r10                    ; Restaura endereço de retorno
+        ret                         ; Retorna em RAX a qtd de caracteres lidos
+
+
+
+
 
     escreve_string:
 
@@ -108,9 +166,33 @@ _start:
         push r10
         ret
 
-    ; abre_arquivo: ; TODO (Miguel)
 
-    ; fecha_arquivo: ; TODO (Miguel)
+    abre_arquivo:
+        pop r10                     ; Guarda endereço de retorno
+        pop rsi                     ; 2º parâmetro: int modo_abertura (0 ou 577)
+        pop rdi                     ; 1º parâmetro: char* nome_arquivo
+
+        mov rax, 2                  ; sys_open
+        mov rdx, 438                ; permissões (0666 octal)
+        syscall                     ; Retorna o descritor do arquivo em RAX
+
+        push r10                    ; Restaura endereço de retorno
+        ret
+
+
+
+
+
+
+    fecha_arquivo:
+    pop r10         ;  Tira o endereço de retorno do topo da pilha
+    pop rdi         ;  Coloca o  único parâmetro em RDI
+
+    mov rax, 3      ;  Diz ao Linux qual operação queremos sys_close 
+    syscall         ;  Chama o Linux para fechar o arquivo
+
+    push r10        ;  Devolve o endereço de retorno para o topo da pilha
+    ret             ;  Sai da função e volta para onde foi chamada
 
     le_byte_arquivo:
         ; le_byte_arquivo(int descritor_arquivo, char* byte_arq);
