@@ -72,7 +72,36 @@ _start:
 
     ; ============== FUNÇÕES ==============
     ; :
-    ; le_string: ; TODO (Miguel)
+
+    le_string:
+        pop r10                     
+        pop rdx                     
+        pop rsi                     
+
+        dec rdx                     
+        mov rax, 0                  
+        mov rdi, 0                  
+        syscall
+
+        cmp rax, 0
+        jle .fim
+
+        ; Remove o ENTER (10) do final e coloca NUL (0)
+        dec rax
+        cmp byte [rsi + rax], 10
+        je .coloca_nul
+        inc rax
+
+    .coloca_nul:
+        mov byte [rsi + rax], 0
+
+    .fim:
+        push r10                    
+        ret                         
+
+
+
+
 
     escreve_string:
 
