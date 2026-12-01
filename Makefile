@@ -28,15 +28,15 @@ clean:
 # Testes
 # =========================
 test1: tarefa3-Grupo2 teste1_ascii.txt
-	./tarefa3-Grupo2 <teste1_ascii.txt >minha_saida.txt
+	(echo "teste1_ascii.txt"; echo "minha_saida.txt") | ./tarefa3-Grupo2
 	diff teste1_ascii_saida.txt minha_saida.txt
 
 test2: tarefa3-Grupo2 teste2_multibyte.txt
-	./tarefa3-Grupo2 <teste2_multibyte.txt >minha_saida.txt
+	(echo "teste2_multibyte.txt"; echo "minha_saida.txt") | ./tarefa3-Grupo2
 	diff teste2_multibyte_saida.txt minha_saida.txt
 
 test3: tarefa3-Grupo2 teste3_misto.txt
-	./tarefa3-Grupo2 <teste3_misto.txt >minha_saida.txt
+	(echo "teste3_misto.txt"; echo "minha_saida.txt") | ./tarefa3-Grupo2
 	diff teste3_misto_saida.txt minha_saida.txt
 
 
