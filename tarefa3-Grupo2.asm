@@ -1,4 +1,3 @@
-
 global _start
 
 section .data
@@ -103,30 +102,41 @@ _start:
     ; :
 
     le_string:
-        pop r10                     ; Guarda endereço de retorno
-        pop rdx                     ; 2º parâmetro: tam_max
-        pop rsi                     ; 1º parâmetro: char* buffer
+        ; le_string(char* buffer, int tam_max)
+        ; Lê uma linha de stdin, 1 byte por vez, até ENTER ou até encher o buffer.
+        ; Guarda a string com NUL no final (sem o LF) e devolve em RAX a qtd de caracteres.
+        pop r10                     ; endereço de retorno
+        pop r9                      ; 2º parâmetro: tam_max
+        pop r8                      ; 1º parâmetro: char* buffer (início)
 
-        dec rdx                     ; Reserva 1 byte para o NUL (0)
+        dec r9                      ; reserva 1 byte para o NUL
+        add r9, r8                  ; r9 = endereço limite dos caracteres
+        mov rsi, r8                 ; rsi = onde o próximo byte será gravado
+
+    .le_char:
+        cmp rsi, r9
+        jae .termina                ; buffer cheio
+
         mov rax, 0                  ; sys_read
-        mov rdi, 0                  ; stdin (teclado)
-        syscall
+        mov rdi, 0                  ; stdin
+        mov rdx, 1                  ; um byte
+        syscall                     ; read(0, rsi, 1)
 
-        cmp rax, 0
-        jle .fim
+        cmp rax, 1
+        jne .termina                ; fim da entrada ou erro
 
-        ; Remove o ENTER (10) do final e coloca NUL (0)
-        dec rax
-        cmp byte [rsi + rax], 10
-        je .coloca_nul
-        inc rax
+        cmp byte [rsi], 10
+        je .termina                 ; ENTER: o LF não é guardado (o NUL vai no lugar dele)
 
-    .coloca_nul:
-        mov byte [rsi + rax], 0
+        inc rsi
+        jmp .le_char
 
-    .fim:
-        push r10                    ; Restaura endereço de retorno
-        ret                         ; Retorna em RAX a qtd de caracteres lidos
+    .termina:
+        mov byte [rsi], 0           ; NUL no final
+        mov rax, rsi
+        sub rax, r8                 ; rax = quantidade de caracteres lidos
+        push r10                    ; restaura o endereço de retorno
+        ret
 
 
 
@@ -395,5 +405,3 @@ _start:
 
         push rsi
         ret
-
-
